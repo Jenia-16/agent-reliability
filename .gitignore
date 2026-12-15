@@ -1,0 +1,33 @@
+# Python environments and package/build outputs
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+build/
+dist/
+*.egg-info/
+
+# Test, lint, type-check, and coverage caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Local secrets and environment files
+.env
+.env.*
+!.env.example
+
+# Local IDE and editor settings
+.idea/
+.vscode/
+
+# Logs and generated evaluation outputs
+*.log
+eval/results/
+evaluation/results/
+artifacts/evaluations/
