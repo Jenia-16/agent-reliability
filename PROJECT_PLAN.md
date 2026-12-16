@@ -14,7 +14,7 @@ Build an e-commerce customer support agent with simulated business operations an
 
 ## Phases
 
-### 1. Repository foundation — current
+### 1. Repository foundation — complete
 
 **Scope:** Project overview, roadmap, ignore rules, example environment file, and lightweight project logs.
 
@@ -22,13 +22,21 @@ Build an e-commerce customer support agent with simulated business operations an
 
 **Acceptance criteria:** The README distinguishes planned work from implemented work; the plan contains all phases, checkpoints, and acceptance criteria; `.gitignore` excludes local environments, secrets, caches, IDE settings, and generated evaluation outputs while allowing `.env.example`; the two logs are ready for concise updates. No application logic or dependencies are added.
 
-### 2. Database and business service layer
+### 2. Database and business service layer — current
 
 **Scope:** Design the initial data model and implement business services for simulated commerce operations.
 
 **Learning checkpoint:** See how persistence models differ from business rules, and how deterministic services keep policy independent of an LLM.
 
 **Acceptance criteria:** The approved schema and migrations are documented; service functions validate inputs and enforce business rules; tests cover normal cases, edge cases, and failures using synthetic data.
+
+#### 2A. Business requirements and policies — documentation complete
+
+Document ShopSphere's [requirements](docs/requirements.md), [business policies](docs/business-policies.md) and [standard operating procedures](docs/sops.md). Database design and service implementation remain future Phase 2 work.
+
+**Learning checkpoint** — Trace a customer request from intent through authorization, item eligibility and approval. Explain policy inheritance, purchase-time preservation and how safe retries prevent duplicate effects.
+
+**Acceptance criteria** — Six use cases map to six procedures with failure handling. Seven synthetic scenarios illustrate the confirmed rules. Ten proposed tools and seven preliminary entities describe scope without defining schemas. Each affected procedure identifies [pending decisions](docs/decisions.md). Verify links, coverage and whitespace and record results in the [development log](docs/development-log.md).
 
 ### 3. MCP tools and baseline agent
 
