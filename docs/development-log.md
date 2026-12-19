@@ -1,5 +1,15 @@
 # Development Log
 
+## 2026-12-19 — Phase 2B · Business rules and database foundation
+
+- Revised requirements, policies, SOPs, decisions, roadmap and README. Added the database design. Updated only the Python baseline in AGENTS.md and made the example PostgreSQL password assignment empty and active. Retained the existing Compose and ignore configuration.
+- Recorded historical net pricing for exchanges, same-SKU exemption, independent snapshots, shared units, trusted ticket authority and one immutable operation per approval. Composite references bind grouped refund rows to the approved operation. Uncertain processing retains reservations.
+- PowerShell verification with `.\.venv\Scripts\python.exe --version` returned 3.12.5. Compose 2.29.1-desktop.1 passed `docker compose config --quiet`. Docker Engine 27.1.1 on Linux/WSL2 reported a healthy db using pgvector/pgvector:pg16 at 127.0.0.1:5433 → 5432. Host IPv4 TCP connection succeeded. Read-only psql checks returned shopsphere database and role, PostgreSQL 16.16, UTC, vector 1.0.0 available but inactive and zero user tables.
+- In-memory Python documentation checks verified nine phases, 2A–2D, seven UC/SOP pairs, nine read and four mutation tools, 13 decisions, 13 priority codes, 22 scenarios and 35 relative links. Structural inspection matched nine ERD entities, 111 fields and 16 relationships. No Mermaid renderer was available. Checked five category defaults, reason vocabulary, both Books JSON samples, generated arithmetic and exact Decimal allocation.
+- Specification walkthroughs SC01–SC22 matched the documented outcomes. Checked independent overrides, replacement-only Books, missing terms, the Kolkata final day, both exclusive approval deadlines, direct versus confirmed help, cancellation and COD, price matches and mismatches, zero-value units, consumed approval replay, conflicting operations, retained uncertain reservations, single restoration, overdue exclusions, priority and partial results. These are documentation reviews. No application or database constraint tests ran.
+- `git check-ignore` confirmed local .env and all three virtual environments ignored and .env.example visible. `git diff --check` passed with line-ending conversion warnings. Direct whitespace checks included tracked and untracked files. Compose and the new schema were untracked at review time. No staging, commit, migrations, extension activation or container changes.
+- Await Phase 2B review. Dependency pins, migrations, synthetic fixtures and allocation rounding remain for 2C. Transaction and concurrency tests belong to 2D.
+
 ## 2026-12-16 — Phase 2A · Business requirements and policies
 
 - Added ShopSphere [requirements](requirements.md), [policies](business-policies.md) and [SOPs](sops.md). Updated the [roadmap](../PROJECT_PLAN.md) and [decision log](decisions.md).

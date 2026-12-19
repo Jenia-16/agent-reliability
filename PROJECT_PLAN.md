@@ -6,7 +6,7 @@ Build an e-commerce customer support agent with simulated business operations an
 
 ## Development principles
 
-- Target Python 3.11; keep modules understandable and business rules separate from LLM orchestration.
+- Target Python 3.12 and keep business rules separate from LLM orchestration.
 - Use only original, synthetic, or public project data. Keep secrets in environment variables.
 - Validate tool inputs and enforce authorization and business rules outside the LLM. Require approval for sensitive operations.
 - Pin compatible dependencies when they are introduced; explain meaningful choices and observed results.
@@ -32,11 +32,31 @@ Build an e-commerce customer support agent with simulated business operations an
 
 #### 2A. Business requirements and policies — documentation complete
 
-Document ShopSphere's [requirements](docs/requirements.md), [business policies](docs/business-policies.md) and [standard operating procedures](docs/sops.md). Database design and service implementation remain future Phase 2 work.
+Document ShopSphere's [requirements](docs/requirements.md), [business policies](docs/business-policies.md) and [standard operating procedures](docs/sops.md). See the [development log](docs/development-log.md) for the original Phase 2A scope.
 
 **Learning checkpoint** — Trace a customer request from intent through authorization, item eligibility and approval. Explain policy inheritance, purchase-time preservation and how safe retries prevent duplicate effects.
 
-**Acceptance criteria** — Six use cases map to six procedures with failure handling. Seven synthetic scenarios illustrate the confirmed rules. Ten proposed tools and seven preliminary entities describe scope without defining schemas. Each affected procedure identifies [pending decisions](docs/decisions.md). Verify links, coverage and whitespace and record results in the [development log](docs/development-log.md).
+**Acceptance criteria** — Each original use case maps to a procedure, with illustrative scenarios, safeguards and recorded policy questions.
+
+#### 2B. Database design and local foundation — ready for review
+
+Finalize the [decisions](docs/decisions.md) and [schema](docs/database-schema.md). Verify local PostgreSQL without creating business tables.
+
+**Learning checkpoint** — Explain how keys protect relationships and why shared entitlements, approval replay and inventory require transactions.
+
+**Acceptance criteria** — Seven use cases and SOPs, thirteen proposed tools, nine tables and a consistent ERD. Verify policy walkthroughs, local configuration, links and whitespace. Record observed results.
+
+#### 2C. SQLAlchemy models, Alembic migrations and synthetic data — planned
+
+**Learning checkpoint** — Map the schema to versioned migrations and distinguish database constraints from fixture validation.
+
+**Acceptance criteria** — Pin compatible dependencies, verify migrations and reconcile synthetic purchases, policies and failure fixtures.
+
+#### 2D. Business services, transactions and testing — planned
+
+**Learning checkpoint** — Explain atomicity and how concurrent operations share locks and entitlements.
+
+**Acceptance criteria** — Test authorization, accounting, eligibility, idempotency, rollback, concurrency and simulated failures independently of the LLM.
 
 ### 3. MCP tools and baseline agent
 

@@ -31,3 +31,5 @@ htmlcov/
 eval/results/
 evaluation/results/
 artifacts/evaluations/
+.venv312/
+.venv313-backup/

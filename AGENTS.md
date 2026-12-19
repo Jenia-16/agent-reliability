@@ -7,7 +7,7 @@ with automated evaluation, observability, and safe
 tool execution.
 
 ## Development Guidelines
-- Use Python 3.11 and modular architecture.
+- Use Python 3.12 and modular architecture.
 - Follow PEP 8 and use meaningful names.
 - Use type hints and concise docstrings.
 - Prefer simple solutions over unnecessary abstractions.

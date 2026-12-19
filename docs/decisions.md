@@ -1,52 +1,31 @@
-# Decisions and Pending Questions
+# Decisions and deferred work
 
-Record decisions that affect implementation here. Items marked **Pending** are intentionally deferred until the phase where evidence and requirements are clearer.
+ShopSphere is a fictional support environment for reliable agent workflows. Use Python 3.12, synthetic customer data and configurable models. Keep services independent of orchestration. The [requirements](requirements.md), [policies](business-policies.md), [SOPs](sops.md) and [schema](database-schema.md) specify future behavior.
 
-## Confirmed project direction
+## Phase 2B business decisions
 
-- **Application domain:** E-commerce customer support with simulated business operations.
-- **Project goals:** Demonstrate reliable agentic AI, automated evaluation, observability, and production-oriented engineering.
-- **Target Python version:** Python 3.11.
-- **Data policy:** Use original, synthetic, or public data only.
-- **Development approach:** Spec-driven, learning-oriented, incremental work with business rules enforced outside the LLM.
+These approved decisions supersede Phase 2A's pending questions and manual-only replacement scope.
 
-## Confirmed Phase 2A decisions
-
-The [requirements](requirements.md) define ShopSphere's simulated operations. The [policies](business-policies.md) give the detailed rules.
-
-- Resolve product overrides attribute by attribute and preserve the full effective policy at purchase so later catalog changes cannot alter customer rights.
-- Assess individual purchased items and quantities to handle mixed orders and cap refunds at the remaining eligible amount paid.
-- Enforce trusted identity and action-specific approval outside the model to prevent self-authorization. Prevent duplicate effects so retries are safe.
-- Route replacement requests to support for conditional review. This keeps automated replacement processing outside the initial scope.
-
-## Pending business decisions
-
-The [SOPs](sops.md) reference these questions by ID. No example resolves them.
-
-| ID | Status | Question |
+| ID | Decision | Rationale |
 | --- | --- | --- |
-| P01 | Pending | Are partial amounts or selected quantities refundable? |
-| P02 | Pending | Which payment states permit refunds and how should unpaid cancellations be handled? |
-| P03 | Pending | How are discounts, taxes, shipping and promotions allocated to each item or quantity? |
-| P04 | Pending | Does the delivery day count, is the final day inclusive and which time zone applies? |
-| P05 | Pending | When does approval expire or require renewal for an unchanged action? |
-| P06 | Pending | Must returned goods be received or inspected before refund initiation? |
-| P07 | Pending | What delay qualifies as significant? |
-| P08 | Pending | Which exceptions require review and what evidence is needed? |
-| P09 | Pending | How should support priorities be assigned? |
-| P10 | Pending | Does ticket creation require separate explicit approval? |
-| P11 | Pending | Which replacement conditions and deadlines apply? |
-| P12 | Pending | How should missing historical terms or absent applicable windows be resolved? |
-| P13 | Pending | May independent steps continue after another step fails? |
+| P01 | All eligible units, individual lines or selected quantities. No arbitrary refund amounts. | Preserve each unit's entitlement. |
+| P02 | Only pending or confirmed orders can be cancelled. Full collection or none. Require collection for standard refunds and verified simulated COD destination where applicable. | Separate cancellation from money movement. |
+| P03 | INR Decimal, historical net price including tax, exact split allocations. Standard returns exclude fees. Paid cancellations refund remaining collection including fees. | Reconcile exact balances without rewriting original payment. |
+| P04 | UTC instants, Asia/Kolkata dates, delivery day zero and final day inclusive. | Consistent calendar boundaries. |
+| P05 | Trusted single-use approval, 30 minutes pending then 15 minutes from grant, exclusive deadlines. | Bind exact parameters and consume atomically. |
+| P06 | Simulate verification and processing. Hold uncertain reservations, release only on confirmed non-fulfilment. | Prevent duplicate fulfilment. |
+| P07 | Incomplete delivery more than 48 hours after expected time, excluding cancelled orders. | Avoid premature escalation. |
+| P08 | Apply preserved reason and remedy rules to damage, defect or incorrect goods. Review exceptions manually. | A claim alone cannot grant a remedy. |
+| P09 | Service selects the highest verified PR01–PR13 priority. | Deterministic triage. |
+| P10 | Trusted direct human-help request or explicit confirmation. Persist ticket authorization source and request identity. | Distinguish referral from creation. |
+| P11 | Same SKU without price comparison. Size, colour and combined exchanges within one product require target price equal to historical tax-inclusive net. | No price adjustments or remedy chains. |
+| P12 | Independent versioned return and replacement snapshots with validated attribute overrides. Block missing or invalid terms. | Preserve purchase rights. |
+| P13 | Continue independent authorized steps. Stop blocked dependencies. Report each verified result separately. | Prevent false success and duplicated effects. |
 
-## Pending architectural decisions
+## Architecture and phase boundaries
 
-- **Dependency versions and packaging:** Pending phase 2; select compatible, pinned versions when dependencies are introduced.
-- **Database schema, migrations, and vector storage details:** Pending phase 2 and phase 6.
-- **Gemini model, Google Gen AI configuration, and provider abstraction:** Pending phase 3; keep model/provider configuration changeable.
-- **MCP server transport and tool boundaries:** Pending phase 3, based on the business service interface.
-- **Evaluation dataset format, metrics, and DeepEval role:** Pending phase 4; establish deterministic checks before model-based metrics.
-- **Approval interaction and persistence model:** Pending phase 5; sensitive actions must require approval.
-- **Hybrid retrieval strategy and benchmark corpus:** Pending phase 6; use only synthetic or public content.
-- **Langfuse configuration, telemetry policy, and optimization targets:** Pending phase 7.
-- **API/UI integration, CI details, and Render deployment configuration:** Pending phase 8. No paid service or external deployment is enabled by this plan.
+- **2B** uses nine business tables. A unique approval operation UUID groups records without a separate request table. Composite FKs enforce matching references. Transactional services must still check authority, cross-row totals and entitlement. Preserve cancellation if subsequent processing fails.
+- **2C** selects and pins Python 3.12 compatible SQLAlchemy, Alembic and driver versions. Confirm Windows timezone data, deterministic allocation rounding, fixture versions and query plans. Exclude entirely free orders from normal initial fixtures. Their payment classification remains open.
+- **2D** implements trusted context, transactions, simulations, concurrency and failure tests. Define intervention procedures before enabling recovery of failed cancellation refunds. No automatic recovery of uncertain outcomes.
+- **3–5** defer provider/model selection and MCP transport to Phase 3, evaluation data and DeepEval choices to Phase 4 and LangGraph approval interaction to Phase 5. The approval storage contract is already defined.
+- **6–9** defer retrieval corpus, vector activation and benchmarking to Phase 6, telemetry and optimization to Phase 7, UI/API, CI and deployment choices to Phase 8 and final evidence to Phase 9. No paid services or deployment approved.
