@@ -4,7 +4,7 @@ AgentReliability is a portfolio project for exploring reliable enterprise AI age
 
 ## Current status
 
-**Phase 2C.1 is ready for review.** The Python package connects to local PostgreSQL and verifies the connection with read-only queries. ShopSphere has [requirements](docs/requirements.md), [fictional business policies](docs/business-policies.md), [seven support procedures](docs/sops.md) and a [nine-table database design](docs/database-schema.md). Models, migrations, business tables, services, MCP tools, evaluations and deployment remain future work.
+**Phase 2C.2–2C.3 complete.** Local development and isolated test databases were verified at Alembic revision `5e0847b01152` with the [nine-table schema](docs/database-schema.md), 111 business columns, no business rows and inactive pgvector. See the [requirements](docs/requirements.md), [business policies](docs/business-policies.md), [support procedures](docs/sops.md) and [verification log](docs/development-log.md).
 
 ## Planned technology
 
@@ -35,12 +35,55 @@ Run from the repository root with the existing Python 3.12 virtual environment. 
 ```powershell
 .\.venv\Scripts\python.exe -m pip --disable-pip-version-check install --only-binary=:all: -e ".[dev]"
 .\.venv\Scripts\python.exe -m pip check
-.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m pytest -q -m "not integration"
 .\.venv\Scripts\python.exe -m ruff check .
 .\.venv\Scripts\python.exe -m ruff format --check .
 ```
 
 The [project manifest](pyproject.toml) pins direct dependencies and the isolated setuptools build backend. These pins do not lock transitive dependencies. Unit tests use temporary settings, synthetic credentials and mocked connections. They run without PostgreSQL. Future mutation tests must use an explicitly isolated test database, never the development database.
+
+### ORM and migration verification
+
+The [models](src/agent_reliability/models/) share one declarative base. Customer, catalogue, orders, remedies, support and approvals modules register through the package initializer. Relationships allow navigation between products and variants and between orders and items. Migrations own table creation. Importing models performs no database I/O.
+
+Use the existing local configuration described below. Keep the normal database setting at its development default. Run from the repository root in PowerShell with a healthy Compose service.
+
+#### Development verification
+
+Leave `SHOPSPHERE_TEST_DB` unset. The development selector permits a read-only drift check on the migrated database.
+
+```powershell
+.\.venv\Scripts\python.exe -m agent_reliability.db_health
+.\.venv\Scripts\python.exe -m alembic -x target=shopsphere check
+```
+
+Checkpoint B already ran `alembic -x target=shopsphere upgrade 5e0847b01152` once on empty development. The guard requires the reviewed PostgreSQL 16.16 environment, matching cluster and owner, UTC, public schema and inactive vector. A second upgrade on a populated schema is refused. Development downgrade, stamp and reset are prohibited. Use only the disposable target for mutation tests.
+
+#### Disposable test database
+
+The test selector is process-only and has no fallback. Before CI/CD, verify the provisioning helper on a fresh disposable cluster, including refusal to reuse an existing name.
+
+```powershell
+$env:SHOPSPHERE_TEST_DB = 'shopsphere_test'
+```
+
+**First setup on a fresh local cluster only.** Skip this step for the existing project database. The helper checks the Compose cluster through the maintenance database, creates a new database from template0 and marks it disposable. It refuses an existing name. If provisioning fails, investigate before continuing. Never adopt or mark an unidentified database.
+
+```powershell
+.\.venv\Scripts\python.exe tests/integration/provision.py
+```
+
+**Disposable database only.** The following suite drops and rebuilds the test business tables as part of its migration round trip. Keep the test database exclusively for this suite and run it serially. Fixture transactions roll back. The final schema remains at head.
+
+```powershell
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m alembic current
+.\.venv\Scripts\python.exe -m alembic check
+.\.venv\Scripts\python.exe -m pytest -q --postgres -m integration
+Remove-Item Env:SHOPSPHERE_TEST_DB
+```
+
+The round trip runs `upgrade head`, `downgrade base`, then `upgrade head`. [Target validation](src/agent_reliability/migration_target.py) checks loopback port 5433, the healthy Compose service, cluster identifier, connected database, owner, disposable marker, PostgreSQL 16, UTC and public schema. Alembic uses the existing engine without storing a connection URL. Ordinary Pytest runs skip integration tests. See [decisions](docs/decisions.md) for service guarantees still required.
 
 ### Local PostgreSQL
 

@@ -29,10 +29,24 @@ These approved decisions supersede Phase 2A's pending questions and manual-only 
 - Create engines on demand with a five-second connection timeout and pooled connection checks. Share the factory, keep sessions independent and leave transaction ownership to callers. The live check uses a read-only transaction and reports identity matches without echoing credentials.
 - Keep offline tests separate from live verification. Require an isolated database before any mutation tests. Defer Alembic until migrations. Psycopg installs tzdata transitively on Windows. Revisit a direct pin when implementing calendar rules.
 
+## Phase 2C.2–2C.3, Checkpoint A
+
+- Pin Alembic 1.18.4 with the existing SQLAlchemy and Psycopg versions. Keep the initial revision independent of live model definitions. Import the nine models into one metadata registry for comparison. Only Alembic creates tables.
+- Use a dedicated disposable database on the local Compose cluster. Require explicit selection, verified server identity and an ownership marker. The marker protects against accidental targeting in this trusted local environment. It cannot protect against an administrator deliberately changing it. The test database shares the existing volume. Never delete the volume for test cleanup.
+- PostgreSQL checks normalized lowercase email with basic address shape, trimmed labels, JSONB object shape, finite monetary values, row consistency, status codes, lifecycle dates and matching keys. The stored net amount is calculated in PostgreSQL. Six query indexes follow the specification. Assess actual query plans later with representative data.
+- **Mandatory for Phase 2D** — Preserve each established logical operation, original request, approval association, customer, action and canonical parameters. Test attempted key changes, clearing or replacing an established binding even with another valid pair, changed payloads and identical retries. Allow the first valid cancellation binding and prevent subsequent reassignment. Unique constraints reject duplicate keys and foreign keys verify references. Neither guarantees immutability. No triggers were added.
+- Services must also enforce trusted access, exact payload and snapshot semantics, historical eligibility, shared quantities, aggregate balances, prior-state transitions, single approval consumption, replay and locking. Structural test rows exercise individual constraints and do not represent authorized workflows.
+
+## Phase 2C.2–2C.3, Checkpoint B
+
+- Require the explicit Alembic CLI selector `-x target=shopsphere` and an unset test selector for development. Allow only the exact initial upgrade on an empty database and a read-only drift check at the expected revision. Check server identity in the same transaction as the operation. The guard checks the reviewed server version 16.16, so review it when changing the local PostgreSQL version.
+- Keep programmatic integration migrations on the explicitly marked disposable database. Reject missing or conflicting selectors. Development and test catalog definitions matched after the upgrade. Development never participates in destructive tests.
+- Before CI/CD, exercise the provisioning helper on a fresh disposable cluster and verify that a second call refuses the existing database. The current cluster already had the marked test database.
+
 ## Architecture and phase boundaries
 
 - **2B** uses nine business tables. A unique approval operation UUID groups records without a separate request table. Composite FKs enforce matching references. Transactional services must still check authority, cross-row totals and entitlement. Preserve cancellation if subsequent processing fails.
-- **Remaining 2C** work includes models, Alembic selection and migrations, deterministic allocation rounding, fixture versions and query plans. Exclude entirely free orders from normal initial fixtures. Their payment classification remains open.
+- **Remaining 2C** work includes deterministic allocation rounding, fixture versions and query plans. Exclude entirely free orders from normal initial fixtures. Their payment classification remains open.
 - **2D** implements trusted context, transactions, simulations, concurrency and failure tests. Define intervention procedures before enabling recovery of failed cancellation refunds. No automatic recovery of uncertain outcomes.
 - **3–5** defer provider/model selection and MCP transport to Phase 3, evaluation data and DeepEval choices to Phase 4 and LangGraph approval interaction to Phase 5. The approval storage contract is already defined.
 - **6–9** defer retrieval corpus, vector activation and benchmarking to Phase 6, telemetry and optimization to Phase 7, UI/API, CI and deployment choices to Phase 8 and final evidence to Phase 9. No paid services or deployment approved.

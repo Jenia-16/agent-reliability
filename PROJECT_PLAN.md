@@ -52,17 +52,25 @@ Finalize the [decisions](docs/decisions.md) and [schema](docs/database-schema.md
 
 **Acceptance criteria** — Pin compatible dependencies, verify migrations and reconcile synthetic purchases, policies and failure fixtures.
 
-##### 2C.1. Python database connectivity and project setup — ready for review
+##### 2C.1. Python database connectivity and project setup — complete
 
 **Learning checkpoint** — Explain how the driver, engine, pool and independent sessions interact. Distinguish an authenticated Python query from TCP reachability.
 
 **Acceptance criteria** — Install the pinned Python 3.12 package, validate settings safely, pass isolated tests and Ruff, verify identity and UTC through a read-only host connection and preserve the local database and volume. Models, migrations and synthetic data remain deferred.
 
+##### 2C.2–2C.3. ORM and initial Alembic migration — Checkpoints A and B complete
+
+**Learning checkpoint** — Compare ORM metadata, reviewed migration operations and actual PostgreSQL enforcement. Explain how nullable composite keys, stored expressions and partial uniqueness behave.
+
+**Acceptance criteria** — Map all nine tables and 111 fields. Verify the migration round trip and representative mutations exclusively on the identified test database. After separate approval, apply the reviewed revision forward only to empty development and compare both catalogs. Revision `5e0847b01152` passed verification with zero business rows and no detected drift. Synthetic datasets remain deferred.
+
+**Outstanding before CI/CD** — Run the test provisioning helper on a fresh disposable PostgreSQL cluster. Verify creation, marking, target validation and refusal to reuse the existing name while preserving the original database.
+
 #### 2D. Business services, transactions and testing — planned
 
 **Learning checkpoint** — Explain atomicity and how concurrent operations share locks and entitlements.
 
-**Acceptance criteria** — Test authorization, accounting, eligibility, idempotency, rollback, concurrency and simulated failures independently of the LLM.
+**Acceptance criteria** — Test authorization, accounting, eligibility, idempotency, rollback, concurrency and simulated failures independently of the LLM. Require tests rejecting changes to operation identity and established approval bindings, including reassignment to another valid approval and altered replay parameters.
 
 ### 3. MCP tools and baseline agent
 

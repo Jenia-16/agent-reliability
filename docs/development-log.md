@@ -1,5 +1,23 @@
 # Development Log
 
+## 2026-12-20 — Phase 2C.2–2C.3 · Checkpoint B verified
+
+- Before applying the approved revision, authenticated through the host port and matched the SQL cluster identifier to the healthy Compose service. Verified database ownership, PostgreSQL 16.16, UTC, public schema, no development user relations and vector available but inactive. Verified the marked test database at the reviewed revision with empty business tables.
+- Added explicit development command selection and 17 offline guard cases. Checked the revision file hash against the inspected copy before running `alembic -x target=shopsphere upgrade 5e0847b01152`. The migration file was unchanged. Rechecked identity and emptiness inside the upgrade transaction.
+- Read-only verification found the expected revision, nine empty business tables plus alembic_version and 111 business columns. Compared column types, defaults, nullability, stored net expression, named constraints, RESTRICT behavior and index definitions. Both catalogs matched, including 9 business primary keys, 16 foreign keys, 17 unique constraints, 54 checks, six query indexes and the partial cancellation index. Alembic check reported no new operations.
+- Authenticated health check passed after migration. Both databases retained their original identities, pgvector remained inactive and the same healthy container and agent-reliability_postgres_data volume remained in place. No mutation suite ran during Checkpoint B.
+- Post-upgrade verification passed 58 offline tests with 49 integration cases deselected. Pip check and Ruff lint passed. Ruff format verified 35 files. No seed data, dependencies or services added.
+- Outstanding before CI/CD — verify the provisioning helper on a fresh disposable cluster, including its existing-name refusal. Preserve the local development and test databases.
+
+## 2026-12-20 — Phase 2C.2–2C.3 · Checkpoint A verified
+
+- Installed Alembic 1.18.4 in the existing Python 3.12.5 environment. Added typed models, a guarded Alembic environment, initial revision `5e0847b01152`, disposable database setup and isolated tests. Updated the README, plan and decisions. Left the approved specification and policies unchanged.
+- Before provisioning, confirmed healthy Compose, authenticated PostgreSQL 16.16 in UTC, zero development tables, vector available but inactive and no existing test database. Matched the SQL cluster identifier to the container. Created and marked only `shopsphere_test` from template0 via the maintenance database. The reusable setup helper was added afterward. No second database was created to exercise it.
+- Initial offline collection identified the missing modules. The ERD test caught inferred VARCHAR for descriptions. Mapped both to TEXT before generation. Reviewed the revision against the schema, including nullable guards, composite references, stored arithmetic, partial uniqueness, index ordering and reverse dependencies.
+- The first full integration run passed 47 cases and failed one assertion. An excessive discount also made net negative, so the amount constraint rejected the row first. Adjusted the fixture to isolate the discount check and added an ORM session test. Final separate runs passed 41 offline cases (including all 26 existing tests) and 49 PostgreSQL cases. Ruff lint and format checks and pip check passed.
+- Verified upgrade, downgrade to base and re-upgrade on the disposable database. Alembic check reported no new operations. Verified nine business tables with 111 fields plus alembic_version, 9 primary keys, 16 RESTRICT foreign keys, 17 unique constraints, 54 checks, six query indexes and one partial unique index. The suite confirmed empty business tables after rollback. Vector remained inactive.
+- The final read-only development check again found zero user tables and inactive vector. Same healthy container and volume. No development migration, triggers, seeds or service implementation. Phase 2D must enforce and test immutable operation identities and approval bindings as recorded in [decisions](decisions.md). Await separate Checkpoint B approval.
+
 ## 2026-12-20 — Phase 2C.1 · Python setup and authenticated connectivity
 
 - Added the editable agent-reliability 0.1.0 package, validated settings, synchronous engine and session factory, read-only health command and offline tests. Updated the template, README, plan and decisions. Preserved the real local environment file and business specifications.
