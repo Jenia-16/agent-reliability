@@ -1,0 +1,1 @@
+"""ShopSphere support application foundation."""

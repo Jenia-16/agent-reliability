@@ -22,10 +22,17 @@ These approved decisions supersede Phase 2A's pending questions and manual-only 
 | P12 | Independent versioned return and replacement snapshots with validated attribute overrides. Block missing or invalid terms. | Preserve purchase rights. |
 | P13 | Continue independent authorized steps. Stop blocked dependencies. Report each verified result separately. | Prevent false success and duplicated effects. |
 
+## Phase 2C.1 connectivity
+
+- Keep one editable Python 3.12 package under `src`. Pin direct runtime and development dependencies in [pyproject.toml](../pyproject.toml). Setuptools is build-only. Transitive versions may change without a full lockfile.
+- Use synchronous SQLAlchemy 2.0 with the Psycopg 3 binary driver to avoid a local compiler. Pass a structured URL directly to the engine so password delimiters remain literal. Read the working directory's local file without interpolation and let explicit environment values override it.
+- Create engines on demand with a five-second connection timeout and pooled connection checks. Share the factory, keep sessions independent and leave transaction ownership to callers. The live check uses a read-only transaction and reports identity matches without echoing credentials.
+- Keep offline tests separate from live verification. Require an isolated database before any mutation tests. Defer Alembic until migrations. Psycopg installs tzdata transitively on Windows. Revisit a direct pin when implementing calendar rules.
+
 ## Architecture and phase boundaries
 
 - **2B** uses nine business tables. A unique approval operation UUID groups records without a separate request table. Composite FKs enforce matching references. Transactional services must still check authority, cross-row totals and entitlement. Preserve cancellation if subsequent processing fails.
-- **2C** selects and pins Python 3.12 compatible SQLAlchemy, Alembic and driver versions. Confirm Windows timezone data, deterministic allocation rounding, fixture versions and query plans. Exclude entirely free orders from normal initial fixtures. Their payment classification remains open.
+- **Remaining 2C** work includes models, Alembic selection and migrations, deterministic allocation rounding, fixture versions and query plans. Exclude entirely free orders from normal initial fixtures. Their payment classification remains open.
 - **2D** implements trusted context, transactions, simulations, concurrency and failure tests. Define intervention procedures before enabling recovery of failed cancellation refunds. No automatic recovery of uncertain outcomes.
 - **3–5** defer provider/model selection and MCP transport to Phase 3, evaluation data and DeepEval choices to Phase 4 and LangGraph approval interaction to Phase 5. The approval storage contract is already defined.
 - **6–9** defer retrieval corpus, vector activation and benchmarking to Phase 6, telemetry and optimization to Phase 7, UI/API, CI and deployment choices to Phase 8 and final evidence to Phase 9. No paid services or deployment approved.

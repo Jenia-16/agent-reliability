@@ -38,7 +38,7 @@ Document ShopSphere's [requirements](docs/requirements.md), [business policies](
 
 **Acceptance criteria** — Each original use case maps to a procedure, with illustrative scenarios, safeguards and recorded policy questions.
 
-#### 2B. Database design and local foundation — ready for review
+#### 2B. Database design and local foundation — complete
 
 Finalize the [decisions](docs/decisions.md) and [schema](docs/database-schema.md). Verify local PostgreSQL without creating business tables.
 
@@ -46,11 +46,17 @@ Finalize the [decisions](docs/decisions.md) and [schema](docs/database-schema.md
 
 **Acceptance criteria** — Seven use cases and SOPs, thirteen proposed tools, nine tables and a consistent ERD. Verify policy walkthroughs, local configuration, links and whitespace. Record observed results.
 
-#### 2C. SQLAlchemy models, Alembic migrations and synthetic data — planned
+#### 2C. Database connectivity, SQLAlchemy models, Alembic migrations and synthetic data — current
 
 **Learning checkpoint** — Map the schema to versioned migrations and distinguish database constraints from fixture validation.
 
 **Acceptance criteria** — Pin compatible dependencies, verify migrations and reconcile synthetic purchases, policies and failure fixtures.
+
+##### 2C.1. Python database connectivity and project setup — ready for review
+
+**Learning checkpoint** — Explain how the driver, engine, pool and independent sessions interact. Distinguish an authenticated Python query from TCP reachability.
+
+**Acceptance criteria** — Install the pinned Python 3.12 package, validate settings safely, pass isolated tests and Ruff, verify identity and UTC through a read-only host connection and preserve the local database and volume. Models, migrations and synthetic data remain deferred.
 
 #### 2D. Business services, transactions and testing — planned
 
