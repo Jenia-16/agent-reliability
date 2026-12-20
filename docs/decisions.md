@@ -43,10 +43,36 @@ These approved decisions supersede Phase 2A's pending questions and manual-only 
 - Keep programmatic integration migrations on the explicitly marked disposable database. Reject missing or conflicting selectors. Development and test catalog definitions matched after the upgrade. Development never participates in destructive tests.
 - Before CI/CD, exercise the provisioning helper on a fresh disposable cluster and verify that a second call refuses the existing database. The current cluster already had the marked test database.
 
+## Phase 2C.4A offline fixtures
+
+- Keep [v1](synthetic-data.md) in Python with deterministic UUIDv5 identities, a fixed aware reference time and exact INR allocations. The existing environment provides Asia/Kolkata through zoneinfo. No dependency changes were necessary.
+- Keep historical offer, collection, cancellation and opening stock evidence outside the nine table shapes. Audit reservations chronologically and bind consumed authorizations to exact groups. Record malformed histories only in isolated tests.
+- Pin the offline fingerprint in a fresh-process test. Map scenario prerequisites separately from future service expectations. No loader or target access in this checkpoint.
+
+## Phase 2C.4B rollback-only database verification
+
+- Reuse the disposable target guard and explicit test selector. Recheck server identity in the loader transaction. Require matching owner, public tables and revision, inactive vector and the reviewed column definitions. Keep inspection read-only at repeatable read.
+- Serialize writers before testing emptiness with ordered SHARE ROW EXCLUSIVE locks. Bound lock waits to 1.5 seconds and statements to 10 seconds. This simple table-level strategy suits a small, exclusive test dataset. It is separate from the future per-operation locking design.
+- Use SQLAlchemy Core metadata ordering and exact comparison of all persisted fields, including the computed net. Historical evidence is available only in the offline fixture. The [loader](../src/agent_reliability/seed/loader.py) checks the approved digest before loading and uses offline facts again during reconciliation. Conflicting data is preserved.
+- Refuse nonempty test tables at integration startup and repeat the check under lock in the migration test's Alembic downgrade transaction. The second check closes the gap after preflight. No migration revision changed.
+- Observed all 388 rows reconcile and an identical retry issue no writes inside the transaction. Always roll back. A persistent load, retry on a new connection and ambiguous commit recovery remain separately gated.
+
+## Phase 2C.4C committed test verification
+
+- Require the explicit apply command, disposable target, process selector and a confirmation matching the pinned dataset version. Keep verify rollback-only. All commands retain the existing identity checks and comparison rules.
+- On uncertain commit acknowledgement, stop and require fresh inspection before retrying. A simulated I/O error after the real commit exercised this path. Both trials returned exact matches on independent connections with zero retry writes.
+- Keep committed tests opt-in. Limit cleanup to [the test module](../tests/integration/test_committed_seed.py), using a locked full comparison plus the trial's database identity and PostgreSQL row versions. Remove matching primary keys in reverse dependency order in a single transaction. Never adopt or clean a pre-existing dataset.
+
+## Phase 2C authorized development seed
+
+- Separate the process-only development seed selector from test and Alembic selectors. Require the exact database and pinned version for development inspection and apply. Reject conflicting selectors before I/O. Development seed selection also blocks test provisioning, integration connections and Alembic operations.
+- Reuse the local settings, live development identity check, shared transaction, locks and stored-column comparison. Keep rollback trials and the test-only cleanup on the marked disposable database. Reconcile uncertain commits by inspection. No development deletion or repair path exists.
+- The approved load committed 388 rows to shopsphere. Independent comparison and a monitored retry verified an exact match with zero data writes. See [reproduction instructions](../README.md#inspect-or-reproduce-the-development-seed).
+
 ## Architecture and phase boundaries
 
 - **2B** uses nine business tables. A unique approval operation UUID groups records without a separate request table. Composite FKs enforce matching references. Transactional services must still check authority, cross-row totals and entitlement. Preserve cancellation if subsequent processing fails.
-- **Remaining 2C** work includes deterministic allocation rounding, fixture versions and query plans. Exclude entirely free orders from normal initial fixtures. Their payment classification remains open.
+- **Follow-up** — Representative query-plan analysis remains open. Exclude entirely free orders from normal initial fixtures. Their payment classification remains open.
 - **2D** implements trusted context, transactions, simulations, concurrency and failure tests. Define intervention procedures before enabling recovery of failed cancellation refunds. No automatic recovery of uncertain outcomes.
 - **3–5** defer provider/model selection and MCP transport to Phase 3, evaluation data and DeepEval choices to Phase 4 and LangGraph approval interaction to Phase 5. The approval storage contract is already defined.
 - **6–9** defer retrieval corpus, vector activation and benchmarking to Phase 6, telemetry and optimization to Phase 7, UI/API, CI and deployment choices to Phase 8 and final evidence to Phase 9. No paid services or deployment approved.

@@ -7,15 +7,18 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import replace
 
-from sqlalchemy import Connection
+from sqlalchemy import Connection, inspect
 from sqlalchemy.exc import SQLAlchemyError
 
 from alembic import command
 
 from .config import DatabaseSettings, load_settings
 from .database import create_db_engine
+from .models import Base
 
 TEST_DB = "shopsphere_test"
+DEV_DB = "shopsphere"
+DEV_SEED_SELECTOR = "SHOPSPHERE_DEV_SEED_DB"
 INITIAL_REVISION = "5e0847b01152"
 MARKER = "agent-reliability:disposable:shopsphere_test:v1"
 
@@ -23,7 +26,7 @@ MARKER = "agent-reliability:disposable:shopsphere_test:v1"
 def test_settings(
     settings: DatabaseSettings, selection: str | None
 ) -> DatabaseSettings:
-    if selection != TEST_DB:
+    if selection != TEST_DB or DEV_SEED_SELECTOR in os.environ:
         raise ValueError("Explicit local shopsphere_test selection required")
     require_local(settings)
     return replace(settings, database=TEST_DB)
@@ -76,13 +79,52 @@ def compose_cluster() -> str:
 def verify_test(connection: Connection, cluster: str) -> None:
     identity = connection.exec_driver_sql("""
         SELECT current_database(), system_identifier::text, shobj_description(d.oid,'pg_database'),
-        current_user = pg_get_userbyid(datdba) AND current_user = 'shopsphere'
+        current_user = session_user AND current_user = pg_get_userbyid(datdba) AND current_user = 'shopsphere'
+        AND NOT EXISTS (SELECT FROM pg_extension WHERE extname = 'vector')
         AND current_schema()='public' AND current_setting('TimeZone')='UTC'
         AND current_setting('server_version_num')::int / 10000 = 16
         FROM pg_database d CROSS JOIN pg_control_system() WHERE datname=current_database()
     """).one()
     if tuple(identity) != (TEST_DB, cluster, MARKER, True):
         raise RuntimeError("Refusing unidentified database")
+
+
+def guard_business_tables(connection: Connection, *, write: bool) -> None:
+    """Pin the reviewed public schema for the rest of this transaction."""
+    connection.exec_driver_sql("SET LOCAL lock_timeout = '1500ms'")
+    connection.exec_driver_sql("SET LOCAL statement_timeout = '10s'")
+    connection.exec_driver_sql("SET LOCAL search_path = public, pg_temp")
+    names = sorted(Base.metadata.tables)
+    expected = set(names) | {"alembic_version"}
+    if set(inspect(connection).get_table_names(schema="public")) != expected:
+        raise RuntimeError("Unexpected business schema")
+    # Only fixed model names enter SQL. Readers use a consistent read-only snapshot.
+    tables = ", ".join("public." + name for name in names)
+    if write:
+        connection.exec_driver_sql("LOCK TABLE public.alembic_version IN SHARE MODE")
+        connection.exec_driver_sql(f"LOCK TABLE {tables} IN SHARE ROW EXCLUSIVE MODE")
+    revision = (
+        connection.exec_driver_sql("SELECT version_num FROM public.alembic_version")
+        .scalars()
+        .all()
+    )
+    if revision != [INITIAL_REVISION]:
+        raise RuntimeError("Unexpected migration revision")
+    owned = connection.exec_driver_sql("""
+        SELECT relname FROM pg_class
+        WHERE relnamespace = 'public'::regnamespace AND relkind = 'r'
+        AND pg_get_userbyid(relowner) = current_user AND NOT relrowsecurity
+    """)
+    if set(owned.scalars()) != expected:
+        raise RuntimeError("Unexpected table ownership or visibility")
+
+
+def require_empty_test(connection: Connection) -> None:
+    """Refuse migration testing while holding locks against competing inserts."""
+    guard_business_tables(connection, write=True)
+    for table in Base.metadata.sorted_tables:
+        if connection.execute(table.select().limit(1)).first() is not None:
+            raise RuntimeError("Migration tests require empty business tables")
 
 
 @contextmanager
@@ -108,6 +150,8 @@ def isolated_connection() -> Iterator[Connection]:
 
 def development_mode(options: Namespace | None, test_target: str | None) -> str | None:
     """Reserve development for exact CLI commands. Programmatic tests stay isolated."""
+    if DEV_SEED_SELECTOR in os.environ:
+        raise ValueError("Unset the development seed selector before using Alembic")
     selectors = getattr(options, "x", None)
     if not selectors and test_target == TEST_DB:
         return None
@@ -126,13 +170,14 @@ def development_mode(options: Namespace | None, test_target: str | None) -> str 
 
 
 def verify_development(connection: Connection, cluster: str, mode: str) -> None:
-    """Verify the live target in the same transaction as Alembic."""
+    """Verify the live development target and revision inside the transaction."""
     identity = connection.exec_driver_sql("""
         SELECT current_database(), system_identifier::text,
             current_user = session_user AND current_user = pg_get_userbyid(datdba)
             AND current_user = 'shopsphere' AND current_schema() = 'public'
             AND current_setting('TimeZone') = 'UTC'
             AND current_setting('server_version_num') = '160016'
+            AND NOT starts_with(COALESCE(shobj_description(oid, 'pg_database'), ''), 'agent-reliability:disposable:')
             AND NOT EXISTS (SELECT FROM pg_extension WHERE extname = 'vector')
         FROM pg_database CROSS JOIN pg_control_system() WHERE datname=current_database()
     """).one()

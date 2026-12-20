@@ -7,6 +7,11 @@ def pytest_addoption(parser: pytest.Parser) -> None:
     parser.addoption(
         "--postgres", action="store_true", help="Enable disposable PostgreSQL tests"
     )
+    parser.addoption(
+        "--committed-seed",
+        action="store_true",
+        help="Opt into committed v1 trials and guarded removal of their own rows",
+    )
 
 
 def pytest_collection_modifyitems(

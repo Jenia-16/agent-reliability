@@ -4,9 +4,9 @@ from collections.abc import Iterator
 
 import pytest
 from alembic.config import Config
-from sqlalchemy import Connection
+from sqlalchemy import Connection, inspect
 
-from agent_reliability.migration_target import isolated_connection
+from agent_reliability.migration_target import isolated_connection, require_empty_test
 from agent_reliability.models import Base
 from alembic import command
 
@@ -15,6 +15,9 @@ from alembic import command
 def migrated(pytestconfig: pytest.Config) -> Iterator[Connection]:
     if not pytestconfig.getoption("--postgres"):
         pytest.skip("requires --postgres")
+    with isolated_connection() as preflight:
+        if inspect(preflight).get_table_names(schema="public"):
+            require_empty_test(preflight)
     command.upgrade(Config("alembic.ini"), "head")
     with isolated_connection() as connection:
         yield connection

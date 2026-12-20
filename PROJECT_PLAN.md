@@ -46,7 +46,7 @@ Finalize the [decisions](docs/decisions.md) and [schema](docs/database-schema.md
 
 **Acceptance criteria** — Seven use cases and SOPs, thirteen proposed tools, nine tables and a consistent ERD. Verify policy walkthroughs, local configuration, links and whitespace. Record observed results.
 
-#### 2C. Database connectivity, SQLAlchemy models, Alembic migrations and synthetic data — current
+#### 2C. Database connectivity, SQLAlchemy models, Alembic migrations and synthetic data — development seed verified
 
 **Learning checkpoint** — Map the schema to versioned migrations and distinguish database constraints from fixture validation.
 
@@ -65,6 +65,32 @@ Finalize the [decisions](docs/decisions.md) and [schema](docs/database-schema.md
 **Acceptance criteria** — Map all nine tables and 111 fields. Verify the migration round trip and representative mutations exclusively on the identified test database. After separate approval, apply the reviewed revision forward only to empty development and compare both catalogs. Revision `5e0847b01152` passed verification with zero business rows and no detected drift. Synthetic datasets remain deferred.
 
 **Outstanding before CI/CD** — Run the test provisioning helper on a fresh disposable PostgreSQL cluster. Verify creation, marking, target validation and refusal to reuse the existing name while preserving the original database.
+
+##### 2C.4A. Deterministic offline fixtures — complete
+
+Generate and audit [ShopSphere v1](docs/synthetic-data.md) in memory. The [scenario map](docs/seed-scenarios.md) connects all seven use cases with SC01–SC22.
+
+**Learning checkpoint** — Reconcile historical eligibility at initiation, distinguish reservations from settlement and explain which facts require evidence beyond the current rows.
+
+**Acceptance criteria** — Reproduce the versioned fingerprint, reconcile all nine record sets, isolate invalid examples and pass offline regressions.
+
+##### 2C.4B. Guarded PostgreSQL verification — complete
+
+**Learning checkpoint** — Distinguish the complete offline fixture digest from a comparison of stored columns. Explain how transaction-scoped locks protect the empty check, why rollback restores the test database and which retry guarantees still require a commit.
+
+**Observed acceptance results** — 388 rows passed read-back on the marked disposable database. Verified exact retry, conflicting data refusal, lock timeout and rollback after success, interruption and read-back failure. Both databases remained at the reviewed revision with zero business rows after testing. See the [verification log](docs/development-log.md).
+
+##### 2C.4C. Committed repeatability on shopsphere_test — complete
+
+**Learning checkpoint** — Distinguish a committed write from receipt of its acknowledgement. Reconnect and inspect before retrying. Explain why test cleanup must establish the origin of rows as well as their contents.
+
+**Observed acceptance results** — Both the normal and simulated missing-acknowledgement trials committed 388 rows, reconciled them independently and repeated apply without writes. Guarded cleanup restored emptiness. All 122 offline and 64 integration cases passed. Both databases remained at the reviewed revision with inactive vector and no business rows. See the [trial details](docs/synthetic-data.md#committed-trials-in-checkpoint-2c4c).
+
+##### 2C. Authorized development seed — complete
+
+**Learning checkpoint** — Distinguish test mutation authorization from an explicit development load. Verify committed data independently before relying on the result.
+
+**Observed acceptance results** — The [development seed](docs/synthetic-data.md#local-development-seed) committed 388 v1 rows to empty shopsphere. Fresh inspection, repeat apply and final inspection matched exactly with zero data writes. The disposable database finished empty. Both databases retained revision `5e0847b01152` and inactive vector. Passed 137 offline and 64 integration cases. Stop before Phase 2D.
 
 #### 2D. Business services, transactions and testing — planned
 

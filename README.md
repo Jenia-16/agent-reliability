@@ -4,7 +4,62 @@ AgentReliability is a portfolio project for exploring reliable enterprise AI age
 
 ## Current status
 
-**Phase 2C.2–2C.3 complete.** Local development and isolated test databases were verified at Alembic revision `5e0847b01152` with the [nine-table schema](docs/database-schema.md), 111 business columns, no business rows and inactive pgvector. See the [requirements](docs/requirements.md), [business policies](docs/business-policies.md), [support procedures](docs/sops.md) and [verification log](docs/development-log.md).
+**Phase 2C development seeding complete.** Local `shopsphere` contains all 388 approved v1 records. Independent inspection matched the dataset and a fresh retry issued zero data writes. The marked `shopsphere_test` database is empty. Validate the dataset offline with the existing Python 3.12 environment.
+
+```powershell
+.\.venv\Scripts\python.exe -m agent_reliability.seed validate
+```
+
+See the [dataset and fingerprint](docs/synthetic-data.md), [22 scenario mappings](docs/seed-scenarios.md), [nine-table schema](docs/database-schema.md), [requirements](docs/requirements.md), [business policies](docs/business-policies.md), [support procedures](docs/sops.md) and [verification log](docs/development-log.md).
+
+### Inspect or reproduce the development seed
+
+Use the repository root, existing Python 3.12 environment and healthy local Compose service. The existing development database has already been seeded. For inspection alone, run just the first seed command inside the selector block. The complete sequence checks drift, inspects, applies the authorized v1 dataset and reconnects to verify it.
+
+```powershell
+if ((Test-Path Env:SHOPSPHERE_TEST_DB) -or (Test-Path Env:SHOPSPHERE_DEV_SEED_DB)) {
+    throw 'Start with both database selectors unset'
+}
+$python = '.\.venv\Scripts\python.exe'
+& $python -m alembic -x target=shopsphere check
+if ($LASTEXITCODE -ne 0) { throw 'Development drift check failed' }
+$env:SHOPSPHERE_DEV_SEED_DB = 'shopsphere'
+try {
+    & $python -m agent_reliability.seed inspect --target shopsphere --confirm shopsphere-demo-v1
+    if ($LASTEXITCODE -ne 0) { throw 'Inspection refused' }
+    & $python -m agent_reliability.seed apply --target shopsphere --confirm shopsphere-demo-v1
+    if ($LASTEXITCODE -ne 0) { throw 'Stop and inspect the database before any retry' }
+    & $python -m agent_reliability.seed inspect --target shopsphere --confirm shopsphere-demo-v1
+    if ($LASTEXITCODE -ne 0) { throw 'Read-back inspection failed' }
+} finally {
+    Remove-Item Env:SHOPSPHERE_DEV_SEED_DB
+}
+```
+
+Only an empty database receives inserts. An exact match skips all writes. Any partial or changed dataset stops the command. See [development safeguards and recovery](docs/synthetic-data.md#local-development-seed) before investigating a discrepancy. Development has no cleanup or repair command.
+
+### Verify the fixture on the existing disposable database
+
+With the local Compose database healthy and the marked disposable database already at revision `5e0847b01152`, run from the repository root in a fresh PowerShell session.
+
+```powershell
+$env:SHOPSPHERE_TEST_DB = 'shopsphere_test'
+try {
+    .\.venv\Scripts\python.exe -m agent_reliability.seed inspect --target shopsphere_test
+    if ($LASTEXITCODE -ne 0) { throw 'Inspection refused' }
+    .\.venv\Scripts\python.exe -m agent_reliability.seed verify --target shopsphere_test
+    if ($LASTEXITCODE -ne 0) { throw 'Verification failed' }
+    .\.venv\Scripts\python.exe -m agent_reliability.seed inspect --target shopsphere_test
+} finally {
+    Remove-Item Env:SHOPSPHERE_TEST_DB
+}
+```
+
+Inspection is read-only. Verification rolls back on success and failure. An exact match produces no writes. Any conflict requires investigation. The observed sequence was empty, 388 verified rows, empty.
+
+### Committed test trials
+
+Only explicitly authorized disposable trials should use [persistent test apply](docs/synthetic-data.md#committed-trials-in-checkpoint-2c4c). A standalone test apply leaves data in place and blocks the integration suite. There is no cleanup or reset command. To repeat the controlled trials with approval, use the existing test selector and add `--committed-seed` to the serial `--postgres -m integration` run below. The trials start empty and remove only their own exact rows.
 
 ## Planned technology
 
@@ -50,7 +105,7 @@ Use the existing local configuration described below. Keep the normal database s
 
 #### Development verification
 
-Leave `SHOPSPHERE_TEST_DB` unset. The development selector permits a read-only drift check on the migrated database.
+Leave both `SHOPSPHERE_TEST_DB` and `SHOPSPHERE_DEV_SEED_DB` unset. The Alembic development selector permits a read-only drift check on the migrated database.
 
 ```powershell
 .\.venv\Scripts\python.exe -m agent_reliability.db_health
@@ -73,7 +128,7 @@ $env:SHOPSPHERE_TEST_DB = 'shopsphere_test'
 .\.venv\Scripts\python.exe tests/integration/provision.py
 ```
 
-**Disposable database only.** The following suite drops and rebuilds the test business tables as part of its migration round trip. Keep the test database exclusively for this suite and run it serially. Fixture transactions roll back. The final schema remains at head.
+**Disposable database only.** The following suite drops and rebuilds the test business tables as part of its migration round trip. It refuses nonempty business tables at preflight and checks again under lock inside the downgrade transaction. Keep the test database exclusively for this suite and run it serially. Seed fixtures roll back by default. The final schema remains at head.
 
 ```powershell
 .\.venv\Scripts\python.exe -m alembic upgrade head

@@ -1,0 +1,1 @@
+"""Offline ShopSphere demonstration fixtures."""

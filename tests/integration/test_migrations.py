@@ -15,7 +15,9 @@ def test_round_trip(migrated: Connection) -> None:
     expected = set(Base.metadata.tables) | {"alembic_version"}
     assert set(inspect(migrated).get_table_names()) == expected
     migrated.rollback()
+    config.attributes["require_empty_test"] = True
     command.downgrade(config, "base")
+    del config.attributes["require_empty_test"]
     try:
         assert inspect(migrated).get_table_names() == ["alembic_version"]
         assert (
