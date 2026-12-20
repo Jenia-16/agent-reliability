@@ -5,6 +5,11 @@ import pytest
 
 def pytest_addoption(parser: pytest.Parser) -> None:
     parser.addoption(
+        "--committed-services",
+        action="store_true",
+        help="Opt into the separately authorized disposable service race trial",
+    )
+    parser.addoption(
         "--postgres", action="store_true", help="Enable disposable PostgreSQL tests"
     )
     parser.addoption(

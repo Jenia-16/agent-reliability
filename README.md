@@ -4,13 +4,33 @@ AgentReliability is a portfolio project for exploring reliable enterprise AI age
 
 ## Current status
 
-**Phase 2C development seeding complete.** Local `shopsphere` contains all 388 approved v1 records. Independent inspection matched the dataset and a fresh retry issued zero data writes. The marked `shopsphere_test` database is empty. Validate the dataset offline with the existing Python 3.12 environment.
+**Phase 2 is complete.** The [business services](docs/business-services.md) handle active-owner reads, trusted approvals, cancellation, grouped refunds, replacements, simulated outcomes and support tickets. Phase 3 planning can begin after approval. Local `shopsphere` contains all 388 approved v1 records. Keep it unchanged. Run service mutation tests only on the marked `shopsphere_test` database. Validate the dataset offline with the existing Python 3.12 environment.
 
 ```powershell
 .\.venv\Scripts\python.exe -m agent_reliability.seed validate
 ```
 
 See the [dataset and fingerprint](docs/synthetic-data.md), [22 scenario mappings](docs/seed-scenarios.md), [nine-table schema](docs/database-schema.md), [requirements](docs/requirements.md), [business policies](docs/business-policies.md), [support procedures](docs/sops.md) and [verification log](docs/development-log.md).
+
+### Verify services with rollback only
+
+Use the existing migrated, empty disposable database and healthy local Compose service. Run serially from the repository root. This selection excludes the migration round trip and both kinds of committed trials. The service fixtures insert test data inside an outer transaction and roll it back. Never run these tests against development.
+
+```powershell
+if ((Test-Path Env:SHOPSPHERE_TEST_DB) -or (Test-Path Env:SHOPSPHERE_DEV_SEED_DB)) {
+    throw 'Start with both database selectors unset'
+}
+$env:SHOPSPHERE_TEST_DB = 'shopsphere_test'
+try {
+    .\.venv\Scripts\python.exe -m pytest -q --postgres -m integration --ignore=tests/integration/test_migrations.py -k "not test_committed_retry and not test_committed_service_races"
+    if ($LASTEXITCODE) { throw 'Integration suite failed' }
+    .\.venv\Scripts\python.exe -m agent_reliability.seed inspect --target shopsphere_test
+} finally {
+    Remove-Item Env:SHOPSPHERE_TEST_DB
+}
+```
+
+Phase 2D verification passed 253 offline tests and 84 rollback-only PostgreSQL tests. One separately authorized [committed service trial](tests/integration/services/test_service_trials.py) passed five paired scenarios and recovered two O30 refund rows after a simulated lost acknowledgement. Independent inspection confirmed empty test tables and the original development dataset. The normal suite runs a sequential rehearsal and cleanup refusal checks. Any further committed run requires fresh authorization. See the [verification log](docs/development-log.md).
 
 ### Inspect or reproduce the development seed
 

@@ -22,7 +22,7 @@ Build an e-commerce customer support agent with simulated business operations an
 
 **Acceptance criteria:** The README distinguishes planned work from implemented work; the plan contains all phases, checkpoints, and acceptance criteria; `.gitignore` excludes local environments, secrets, caches, IDE settings, and generated evaluation outputs while allowing `.env.example`; the two logs are ready for concise updates. No application logic or dependencies are added.
 
-### 2. Database and business service layer — current
+### 2. Database and business service layer — complete
 
 **Scope:** Design the initial data model and implement business services for simulated commerce operations.
 
@@ -92,11 +92,43 @@ Generate and audit [ShopSphere v1](docs/synthetic-data.md) in memory. The [scena
 
 **Observed acceptance results** — The [development seed](docs/synthetic-data.md#local-development-seed) committed 388 v1 rows to empty shopsphere. Fresh inspection, repeat apply and final inspection matched exactly with zero data writes. The disposable database finished empty. Both databases retained revision `5e0847b01152` and inactive vector. Passed 137 offline and 64 integration cases. Stop before Phase 2D.
 
-#### 2D. Business services, transactions and testing — planned
+#### 2D. Business services, transactions and testing — complete
 
 **Learning checkpoint** — Explain atomicity and how concurrent operations share locks and entitlements.
 
 **Acceptance criteria** — Test authorization, accounting, eligibility, idempotency, rollback, concurrency and simulated failures independently of the LLM. Require tests rejecting changes to operation identity and established approval bindings, including reassignment to another valid approval and altered replay parameters.
+
+##### 2D.1. Service contracts, trusted access, clock and test isolation — complete
+
+**Learning checkpoint** — Explain why an authenticated subject still needs active ownership checks, how aware timestamps preserve instants and how a session commit can release a savepoint without committing the outer transaction. See [business services](docs/business-services.md).
+
+**Observed acceptance results** — Three ownership-scoped reads passed active, inactive, missing and cross-customer cases. A second PostgreSQL backend saw no test rows after a session commit. Passed 154 offline and 64 applicable integration tests. Both drift checks were clean. Development retained 388 matching rows and the disposable database finished empty. See the [verification log](docs/development-log.md).
+
+##### 2D.2. Policy interpretation, eligibility calculations and accounting — complete
+
+**Learning checkpoint** — Explain inclusive Kolkata windows, evaluation at initiation, exact purchase allocations, reserved versus settled funds and shared quantities. See [business calculations](docs/business-services.md).
+
+**Observed acceptance results** — Passed 240 offline and 66 rollback-only PostgreSQL tests. Checked 248 snapshots, 124 unit amounts, 56 orders and initiation terms for 21 item remedies. Both drift checks passed. Development retained the exact 388 rows and the disposable database finished empty.
+
+##### 2D.3–2D.7. Authorized commerce services — complete
+
+| Checkpoint | Implemented and tested |
+| --- | --- |
+| 2D.3 | Action-specific approvals, trusted decisions, exclusive deadlines and immutable operation binding |
+| 2D.4 | Paid and unpaid cancellation, atomic refund creation, rollback and replay |
+| 2D.5 | Shared quantities, grouped selection, refund status and simulated settlement |
+| 2D.6 | Variant options, exchange checks, inventory reservation and single restoration |
+| 2D.7 | Direct and confirmed support tickets, PR01–PR13 priority and owned lookup |
+
+**Learning checkpoint** — Explain why a consumed approval can return an existing outcome, why a failed settlement leaves cancellation intact and how the same purchased unit can be reserved only once. See [service interfaces](docs/business-services.md).
+
+##### 2D.8. Concurrency, recovery and regression — complete
+
+**Learning checkpoint** — Explain why a missing acknowledgement can follow a successful commit, how replay identifies the original refund rows and why cleanup must verify transaction origins.
+
+**Observed acceptance results** — Passed 253 offline tests, 84 rollback-only PostgreSQL tests and one separately authorized [committed O30 trial](tests/integration/services/test_service_trials.py). Five paired scenarios passed. A fresh connection recovered both committed refunds and replay returned the same IDs without an ORM flush. Guarded cleanup and independent inspections confirmed empty test tables and 388 unchanged development rows. Both drift checks passed. See the [verification log](docs/development-log.md).
+
+The service layer is ready for Phase 3 planning. Stop here pending separate approval.
 
 ### 3. MCP tools and baseline agent
 

@@ -1,5 +1,65 @@
 # Development Log
 
+## Phase 2D.8 · Committed concurrency and grouped-refund recovery
+
+The first authorized trial passed the five paired scenarios but stopped before acknowledgement injection. The O11 subset omitted completed refunds of ₹999 and ₹199 while retaining a partially refunded payment status. The service correctly returned `INCONSISTENT_STATE`. Guarded cleanup succeeded and independent inspection found empty test tables. There was no automatic retry.
+
+The [harness](../tests/integration/services/test_service_trials.py) now rejects orders with omitted history before insertion. Five rollback-only cases passed, including refusals for O11, O18 and O12 and a full sequential rehearsal using O30. No business rule or source fixture changed.
+
+After fresh approval, one corrected committed test ran on shopsphere_test and passed in 27.17 seconds. The target guard verified the healthy loopback Compose cluster, disposable marker, owner, schema and reviewed revision. All nine business tables were empty before setup. The subset used O08, O09, O30 and O41.
+
+- Two independent backends returned the same cancellation and associated refund. Competing remedies consumed one shared unit and one approval. Competing replacements took the last stock unit once. Two concurrent failure calls restored it once. Direct ticket creation and approval creation with the same operation UUID produced one success and one conflict.
+- For C30's paid O30 order, one unit per line produced ₹933.34 and ₹933.32 in initiated refunds. The driver committed before the injected acknowledgement failure. After `COMMIT_OUTCOME_UNKNOWN`, a fresh backend verified the two independent row keys, original-source destination and consumed approval. Replay returned the same two refund IDs with no ORM flush. These amounts total ₹1,866.66. Settlement was outside this trial.
+- Cleanup verified every stored row against the in-memory manifest and transaction origin under lock, deleted only proven trial keys and checked affected counts. Fresh inspection confirmed zero test rows and the exact original 388 development records. No forced cleanup or additional committed run occurred.
+
+**Final Phase 2D regression** — 253 offline tests, 84 rollback-only PostgreSQL tests and the one corrected committed service trial passed, for 338 cases across three invocations. The rollback run excluded the migration round trip, both committed seed trials and the separately executed service trial. Ruff lint passed, formatting verified 90 files and pip check found no broken requirements. The v1 SHA-256 remained `37dc8ff32c3e7121056ac10fb0486d32941d2e0e35e02912a4b0d6b142f87638`.
+
+Both Alembic drift checks passed. Before the corrected trial, after cleanup and after regression, both databases retained PostgreSQL 16.16, UTC, inactive vector and revision `5e0847b01152`. The development dataset matched exactly with maximum xmin 1286 in every table. All nine disposable business tables were empty at each inspection. Phase 2D is complete. Phase 3 implementation has not started.
+
+Git whitespace checks passed for five tracked changes and 35 untracked files. Git only warned about Windows line-ending conversion.
+
+## Phase 2D.3–2D.8 · Service implementation and rollback verification
+
+Preserved the uncommitted 2D.1 and 2D.2 work on main. Reused the existing access predicates, clocks, policy interpreter, decimal accounting, eligibility decisions and guarded fixture. Added [transactional service interfaces](business-services.md) without changing schema, migrations, dependencies, approved rules or fixture generation.
+
+| Focused PostgreSQL run | Passed | Observations |
+| --- | ---: | --- |
+| 2D.3 approvals | 1 | Exclusive deadlines, repeated grant, denial, conflicting identity and stored payload edits |
+| 2D.4 cancellation | 1 | Refund insert interruption rolled back cancellation and approval consumption. Verified paid, unpaid and shipped cases. |
+| 2D.5 refunds | 2 | Group replay, changed selection refusal, uncertain settlement, COD blocking and PR03 after cancellation refund failure |
+| 2D.6 replacements | 2 | Historical price comparison, depleted stock, shared last unit, uncertainty and single restoration |
+| 2D.7 support | 2 | All thirteen priority codes, tie order, both authorization paths, owned lookup and replay |
+| 2D.8 reliability | 5 | Stored v1 replay, inactive denial, valid-pair reassignment refusal, failed flushes, delayed replay and a competing backend timing out with SQLSTATE 55P03 |
+| 2D.8 trial safeguards | 2 | Refused changed, extra, missing and wrong-origin data. Rehearsed the paired scenarios sequentially inside rollback. |
+
+The focused cases are included in the final total. Python 3.12 passed 253 offline and 81 selected PostgreSQL cases. The rollback run excluded the migration round trip, two committed seed trials and the committed service race. Ruff lint and format passed for 90 files and pip check reported no broken requirements. Offline digest remained `37dc8ff32c3e7121056ac10fb0486d32941d2e0e35e02912a4b0d6b142f87638`.
+
+Before and after, guarded read-only inspection matched all 388 development rows. Maximum xmin stayed 1286 in each development table. The marked test database had zero business rows. Both retained PostgreSQL 16.16, UTC, inactive vector and revision `5e0847b01152`. Both Alembic drift checks detected no new operations.
+
+**Initial review** — Reviewed the [opt-in service trial](../tests/integration/services/test_service_trials.py) and included the exchange target variant in the four-order subset. The test records expected row values and transaction origins, compares all nine tables under lock and deletes only matched primary keys in reverse dependency order. Unexpected state stops cleanup. Committed execution was deferred at this stage until separate approval.
+
+Git whitespace checks passed on five tracked edits and 35 untracked files including earlier checkpoints. Git emitted Windows line-ending conversion warnings.
+
+## Phase 2D.2 · Policy interpretation, eligibility calculations and accounting
+
+- Preserved the uncommitted 2D.1 work on main. Added [policy, accounting and eligibility calculations](business-services.md) with three offline test modules and two PostgreSQL cases. The initial policy test collection failed before the module existed. Corrected Ruff findings in the new files.
+- Verified independent overrides, invalid terms and PR06, exact Kolkata boundaries, historical windows, split paise, fee retention, COD verification, zero-value lines, exchange pricing and shared reservations. A ₹2,120 collection supports a ₹2,000 standard return and leaves ₹120 retained. Processing a full cancellation refund would reserve the entire ₹2,120 without changing paid status.
+- The guarded rollback fixture checked 248 snapshots and 124 generated unit amounts. All 56 order subtotals, totals and payment statuses reconciled. Used the recorded initiation instant for 11 item refunds and 10 replacements. Checked historical refund amounts and exchange prices from persisted facts. No reconstruction of historical stock or COD verification.
+- Python 3.12.5 passed 240 offline tests and 66 applicable PostgreSQL tests, including 86 new offline and two new integration cases. Excluded the migration round trip and both committed trials. Ruff lint passed, 75 files passed formatting and pip check found no broken requirements. The offline SHA-256 remained `37dc8ff32c3e7121056ac10fb0486d32941d2e0e35e02912a4b0d6b142f87638`.
+- Guarded read-only inspections before and after confirmed all 388 development records matched exactly and the marked disposable database had zero business rows. Maximum xmin stayed 1286 in each development table. Both retained PostgreSQL 16.16, UTC, inactive vector and revision `5e0847b01152` with no Alembic drift. No schema, dependency, fixture or approved policy changes. Stop before 2D.3.
+
+- Git whitespace checks passed across four tracked edits and 20 untracked files, including the preserved 2D.1 work. Git reported Windows line-ending conversion warnings.
+
+## Phase 2D.1 · Trusted customer and order reads
+
+- Started on clean main at `f355222` with both database selectors absent. Before and after, guarded read-only inspections matched all 388 development records and found zero business rows on the marked disposable database. Both used the healthy local Compose cluster, PostgreSQL 16.16, UTC, owner shopsphere, inactive vector and revision `5e0847b01152`. The maximum xmin for each development table remained 1286. Both Alembic checks detected no new operations.
+- Implemented [three reads](business-services.md), a backend customer context, UTC clocks, immutable results and stable errors. Successful lookup monitoring saw seven SELECTs and only savepoint control statements besides those reads. Unknown, inactive, newly deactivated and cross-owner cases shared one public failure. C32 returned an empty history.
+- On shopsphere_test, a session commit released a savepoint after changing a synthetic tier. A second session's injected error reverted only its change. A different PostgreSQL backend saw all nine tables empty while the outer transaction remained active. The fixture rolled back, and final independent inspection confirmed emptiness.
+- Initial offline collection failed before the service package existed. The first PostgreSQL run exposed an incomplete expected loader message. The next run caught missing zero padding in the expected tracking reference. Checked both against the existing loader and generator and corrected the new assertions. Ruff flagged clock construction in a default argument, now handled inside the constructor.
+- Python 3.12.5 passed 154 offline tests and 64 applicable PostgreSQL tests, including 17 new offline cases and three new integration cases. Excluded the migration round trip and both committed seed trials. No committed service trials. Ruff lint and format checks passed for the Python tree, pip check found no broken requirements and the offline v1 digest was unchanged. No schema, migration, fixture or dependency changes. Stop before 2D.2.
+
+- Git whitespace checks passed for four tracked edits and 13 new files, with Windows line-ending conversion warnings. Ruff format verified 68 files.
+
 ## Phase 2C · Authorized local development seeding verified
 
 - Verified the healthy Compose cluster, loopback endpoint, authenticated identity and owner, PostgreSQL 16.16, UTC, public tables, named constraints, inactive vector and revision `5e0847b01152`. Both databases began with zero business rows. Confirmed no user triggers. The v1 digest remained `37dc8ff32c3e7121056ac10fb0486d32941d2e0e35e02912a4b0d6b142f87638` at `2026-12-09T12:00:00+00:00`.

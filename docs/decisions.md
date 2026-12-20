@@ -69,10 +69,44 @@ These approved decisions supersede Phase 2A's pending questions and manual-only 
 - Reuse the local settings, live development identity check, shared transaction, locks and stored-column comparison. Keep rollback trials and the test-only cleanup on the marked disposable database. Reconcile uncertain commits by inspection. No development deletion or repair path exists.
 - The approved load committed 388 rows to shopsphere. Independent comparison and a monitored retry verified an exact match with zero data writes. See [reproduction instructions](../README.md#inspect-or-reproduce-the-development-seed).
 
+## Phase 2D.1 — Service boundaries
+
+- Trusted application code supplies an authenticated customer UUID and a clock. Reject inactive identities on every customer-specific call, including future mutations and replay. Resolve ownership and active status in one query. Hide contact details and internal authority fields. Use the same public failure for missing and inaccessible resources.
+- Keep UTC at the service boundary. A fixed aware clock makes observation times repeatable. Preserve unknown tracking and delivery facts. See [service contracts and learning notes](business-services.md).
+- Bind each test session to the verified disposable connection with its own savepoint. The enclosing fixture owns rollback. Keep the v1 generator and historical evidence out of operational code. C32 covers active empty history and C31 covers inactive access.
+
+### Approved for later checkpoints
+
+- Distinguish customer reports from independently verified database facts. For equal-priority support reasons select the lowest numbered applicable PR code within the highest priority tier.
+- Use consistently ordered transaction-scoped advisory locks where cross-table request identity needs protection. Review the isolation and cleanup harness and obtain separate approval before any committed concurrency trial.
+- Keep entirely free orders deferred. Failed cancellation reimbursement requires manual intervention. Preserve the cancellation and never issue another refund automatically.
+
+## Phase 2D.2 — Policy and accounting calculations
+
+- Keep [calculations](business-services.md) independent of ORM sessions, seed generation and fixture history. New inquiries sample the injected clock. Historical checks receive the persisted initiation instant and any applicable recorded exchange offer. Unknown terms suggest PR06 without substituting current defaults.
+- Use a reviewed mapping of supported policy revision identifiers to category vocabularies. Revision identifiers are persisted metadata. Never derive them from product names at runtime. Validate each document independently, including exact JSON types and usability of each replacement reason and type. The registry cannot authenticate the origin of a structurally valid document.
+- Use explicit Decimal precision and reject fractional paise. Keep the order balance separate from standard item amounts. Include all order refunds in financial reconciliation and only line-specific usage in shared entitlement. Accept terminal failure as confirmed non-fulfilment. Uncertainty must remain processing.
+- The two guarded integration checks accepted all stored purchase terms and reconciled order totals and payment statuses. Per-line decisions require scoped facts. Aggregate selection validation, authorization and execution remain later work.
+
+## Phase 2D.3–2D.8 — Transactional services
+
+- Each action builds its own approval parameters from an owned target. The trusted caller retains the UUID and frozen proposal. Only the backend calls grant, reject, expire and simulated outcome methods. A service never waits for customer input inside a transaction.
+- Use the existing synchronous session factory. Acquire an operation advisory lock before lookup, then protect customer activation and verification, approval and ticket identity, the order, ordered line and remedy rows, and applicable catalogue rows. Coarse locking of the small related sets keeps the order predictable. The three-second lock timeout bounds waiting per lock. No application retry loop runs on a timeout.
+- A session flush allowlist protects existing operation identity and approval associations. Initial cancellation sets both references together. Foreign keys remain structural safeguards. No new triggers. The service does not claim to prevent direct privileged SQL changes.
+- Use a single approval for cancellation and any associated refund. Use separate refund row keys for each approved selection. Settle rows independently. Require an explicit confirmed failure to release a reservation or restore stock. Reconcile uncertain commit acknowledgement by the original operation before further action.
+- Derive priority from trusted incident reports and independently checked facts. Persist the canonical primary reason and exact description, with separate authorization sources. Reported suspicions remain reports. Resolve ties by the lowest applicable PR number.
+- Preserve the existing test guard, rollback fixture and seed cleanup. The isolated service trial has its own opt-in and in-memory manifest. It only starts empty, rechecks the database and row versions, and refuses cleanup on any mismatch. It cannot recover rows from a previous interrupted process. The manifest is confined to the test module.
+
+### 2D.8 — Committed trial data and recovery
+
+- The trial subset omits prior remedies. Reconcile payment state against that projection before inserting anything and reject any omitted refund, replacement or cancellation binding. This catches both settled amounts and reservations that leave payment status unchanged.
+- O11 belongs in the full historical fixture. Its partial reimbursement depends on two completed refunds. Use O30 for the new two-line operation so both amounts come from independent historical allocations on an untouched paid order. Preserve the service accounting check and the original dataset.
+- Share preparation and replay verification between rollback rehearsal and committed recovery. The approved committed trial verified recovery after the driver committed and the caller missed acknowledgement. Future committed trials still require separate approval. An interrupted run with missing ownership evidence requires investigation.
+
 ## Architecture and phase boundaries
 
 - **2B** uses nine business tables. A unique approval operation UUID groups records without a separate request table. Composite FKs enforce matching references. Transactional services must still check authority, cross-row totals and entitlement. Preserve cancellation if subsequent processing fails.
 - **Follow-up** — Representative query-plan analysis remains open. Exclude entirely free orders from normal initial fixtures. Their payment classification remains open.
-- **2D** implements trusted context, transactions, simulations, concurrency and failure tests. Define intervention procedures before enabling recovery of failed cancellation refunds. No automatic recovery of uncertain outcomes.
+- **2D** implements trusted context, transactions, simulations and failure tests. See the [verification log](development-log.md) for committed concurrency status. Define intervention procedures before enabling recovery of failed cancellation refunds. No automatic recovery of uncertain outcomes.
 - **3–5** defer provider/model selection and MCP transport to Phase 3, evaluation data and DeepEval choices to Phase 4 and LangGraph approval interaction to Phase 5. The approval storage contract is already defined.
 - **6–9** defer retrieval corpus, vector activation and benchmarking to Phase 6, telemetry and optimization to Phase 7, UI/API, CI and deployment choices to Phase 8 and final evidence to Phase 9. No paid services or deployment approved.
